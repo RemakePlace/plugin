@@ -71,7 +71,7 @@ public class SharedGroup : IDisposable
                 Scale = Scale
             };
 
-            Data = Memory.SharedGroupLayoutFunctions.Create(transform, Path, Id);
+            Data = Memory.SharedGroupLayoutFunctions.Create(transform, Path);
             return !Data.IsNull;
         }
         catch (Exception e)
@@ -99,13 +99,6 @@ public class SharedGroup : IDisposable
     {
         ThreadSafety.AssertMainThread("Attempted to load SGL off thread!");
         UpdateTransform();
-
-        if (MaterialKey != 0)
-        {
-            LoadMaterial(0, MaterialKey);
-            return;
-        }
-        
         StartStainTask();
         
         // Lil example for loading aquarium stuff.
@@ -255,6 +248,7 @@ public class SharedGroup : IDisposable
         if (TrySetColor())
         {
             Svc.Log.Verbose("Successfully applied stain!");
+            LoadMaterial(0, MaterialKey);
             UpdateTransform(); // fixes spinning enigma partitions... LOL
             StopStainTask();
             return;

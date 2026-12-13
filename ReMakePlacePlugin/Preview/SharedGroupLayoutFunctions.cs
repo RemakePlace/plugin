@@ -36,7 +36,7 @@ public unsafe class SharedGroupLayoutFunctions
         Svc.Hook.InitializeFromAttributes(this);
     }
     
-    public SharedGroupLayoutInstance* Create(LayoutTransform transform, string path, uint id)
+    public SharedGroupLayoutInstance* Create(LayoutTransform transform, string path)
     {
         if (CreateInternal is null)
             throw new InvalidOperationException("CreateLayoutInstance sig was not found!");
@@ -47,7 +47,7 @@ public unsafe class SharedGroupLayoutFunctions
 
         fixed (byte* pathPtr = buffer)
         {
-            return CreateInternal(0xFFFF, 0, &transform, pathPtr, null, true, id, 12, null, 0);
+            return CreateInternal(0xFFFF, 0, &transform, pathPtr, null, true, 0, 12, null, 0);
         }
     }
 
