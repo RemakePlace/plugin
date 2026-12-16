@@ -100,6 +100,7 @@ public class SharedGroup : IDisposable
         ThreadSafety.AssertMainThread("Attempted to load SGL off thread!");
         UpdateTransform();
         StartStainTask();
+        // SetLightness(0);
         
         // Lil example for loading aquarium stuff.
         // if (Path.Contains("fun_b0_m0655"))
@@ -354,6 +355,29 @@ public class SharedGroup : IDisposable
         {
             Svc.Log.Error($"Failed to load aquarium data {key}", e);
         }
+    }
+
+    /// <summary>
+    /// Sets the Lightness of supported objects, to my knowledge this is limited to Window objects.
+    /// </summary>
+    /// <param name="lightness"></param>
+    public unsafe void SetLightness(float lightness)
+    {
+        if (Data.IsNull) return;
+        if ((Data.Value->Flags3 & 4) == 0) return;
+        
+        Memory.SharedGroupLayoutFunctions.SetLightness(Data, (ushort)(lightness == 0f ? 0 : 1), lightness);
+        // foreach (Pointer<ChildNodeInstance> child in Data.Value->Instances.Instances)
+        // {
+        //     if (child.IsNull) continue;
+        //     ILayoutInstance* instance = child.Value->Instance;
+        //     if (instance->Id.Type != InstanceType.BgPart) continue;
+        //     // if ((instance->Flags3 & 8) == 0) continue;
+        //     
+        //     var bg = (BgObject*)instance->GetGraphics();
+        //     ((BgObjectEx*)bg)->Lightness = lightness;
+        //     bg->UpdateRender();
+        // }
     }
 
     public unsafe void Dispose()

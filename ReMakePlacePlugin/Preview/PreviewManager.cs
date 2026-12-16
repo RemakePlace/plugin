@@ -38,11 +38,16 @@ public class PreviewManager : IDisposable
         SaveWatcher.Changed += OnFileSaved;
     }
 
+    private readonly Lock _hotReloadLock = new();
+
     private void OnFileSaved(object sender, FileSystemEventArgs e)
     {
         if (!IsPreviewing) return;
+        
         Svc.Framework.Run(() =>
         {
+            if (!_hotReloadLock.TryEnter()) return;
+            
             Clear();
             PreviewLayout(true);
         });
@@ -201,10 +206,7 @@ public class PreviewManager : IDisposable
                 state.ApplyStateTo(obj);
                 break;
             case false:
-                _cachedFurnitureStates.Add(key, new FurnitureState(obj));
-
-                group->SetActive(false);
-                group->SetColliderActive(true); // cool that this works :D
+                _cachedFurnitureStates.TryAdd(key, FurnitureState.CopyAndDisable(obj));
                 break;
         }
     }

@@ -15,6 +15,7 @@ public unsafe class SharedGroupLayoutFunctions
     internal delegate bool TryLoadMaterialDelegate(SharedGroupLayoutInstance* self, long slot, ushort key);
     internal delegate bool TryLoadSubMaterialDelegate(SharedGroupLayoutInstance* self, uint slot, ushort key, ushort subKey);
     internal delegate bool TryLoadAquariumDataDelegate(SharedGroupLayoutInstance* self, uint slot, ushort key, ushort size);
+    internal delegate nint SetLightnessDelegate(SharedGroupLayoutInstance* self, ushort a2, float lightness);
     
     [Signature("E8 ?? ?? ?? ?? 48 0F BF F3 48 8B C8")]
     internal CreateDelegate? CreateInternal = null;
@@ -30,6 +31,9 @@ public unsafe class SharedGroupLayoutFunctions
 
     [Signature("E8 ?? ?? ?? ?? EB ?? E8 ?? ?? ?? ?? 8B D7")]
     internal TryLoadAquariumDataDelegate? TryLoadAquariumDataInternal = null;
+    
+    [Signature("48 89 5C 24 ?? 56 48 83 EC ?? 48 8B D9 0F 29 74 24")]
+    internal SetLightnessDelegate? SetLightnessInternal = null;
     
     public SharedGroupLayoutFunctions()
     {
@@ -89,5 +93,13 @@ public unsafe class SharedGroupLayoutFunctions
             throw new InvalidOperationException("TryLoadAquariumData sig was not found!");
         
         return TryLoadAquariumDataInternal(self, slot, key, size);
+    }
+
+    public void SetLightness(SharedGroupLayoutInstance* self, ushort a2, float lightness)
+    {
+        if (SetLightnessInternal is null)
+            throw new InvalidOperationException("SetLightness sig was not found!");
+        
+        SetLightnessInternal(self, a2, lightness);
     }
 }
