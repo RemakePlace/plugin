@@ -2,6 +2,7 @@
 using Lumina.Excel.Sheets;
 using System.Collections.Generic;
 using System.Linq;
+using Lumina.Excel;
 
 namespace ReMakePlacePlugin;
 
@@ -9,12 +10,14 @@ public class HousingData
 {
     public static HousingData Instance { get; private set; }
 
-    private readonly Dictionary<uint, HousingFurniture> _furnitureDict;
+    private readonly Dictionary<uint, uint> _furnitureDict;
+    private readonly Dictionary<uint, uint> _itemFurnitureDict;
     private readonly Dictionary<uint, Item> _itemDict;
     private readonly Dictionary<uint, Stain> _stainDict;
 
     private readonly Dictionary<uint, uint> _unitedDict;
-    private readonly Dictionary<uint, HousingYardObject> _yardObjectDict;
+    private readonly Dictionary<uint, uint> _yardObjectDict;
+    private readonly Dictionary<uint, uint> _itemYardObjectDict;
 
     private readonly Dictionary<ushort, uint> _wallpaper;
     private readonly Dictionary<ushort, uint> _smallFishprint;
@@ -66,8 +69,10 @@ public class HousingData
             .ToDictionary(row => row.AdditionalData.RowId, row => row);
 
         _stainDict = Svc.Data.GetExcelSheet<Stain>().ToDictionary(row => row.RowId, row => row);
-        _furnitureDict = Svc.Data.GetExcelSheet<HousingFurniture>().ToDictionary(row => row.RowId, row => row);
-        _yardObjectDict = Svc.Data.GetExcelSheet<HousingYardObject>().ToDictionary(row => row.RowId, row => row);
+        _furnitureDict = Svc.Data.GetExcelSheet<HousingFurniture>().ToDictionary(row => row.RowId, row => row.RowId);
+        _itemFurnitureDict = Svc.Data.GetExcelSheet<HousingFurniture>().Where(furniture => furniture.Item.IsValid && furniture.Item.RowId != 0).ToDictionary(furniture => furniture.Item.RowId, row => row.RowId);
+        _yardObjectDict = Svc.Data.GetExcelSheet<HousingYardObject>().ToDictionary(row => row.RowId, row => row.RowId);
+        _itemYardObjectDict = Svc.Data.GetExcelSheet<HousingYardObject>().Where(furniture => furniture.Item.IsValid && furniture.Item.RowId != 0).ToDictionary(furniture => furniture.Item.RowId, row => row.RowId);
 
         Svc.Log.Info($"Loaded {_furnitureDict.Keys.Count} furniture");
         Svc.Log.Info($"Loaded {_yardObjectDict.Keys.Count} yard objects");
@@ -80,7 +85,7 @@ public class HousingData
         _mediumFishprint = new Dictionary<ushort, uint>();
         _largeFishprint = new Dictionary<ushort, uint>();
         _extraLargeFishprint = new Dictionary<ushort, uint>();
-        _painting = new Dictionary<ushort, uint>();
+        _painting = new Dictionary<ushort, uint>(); //could make a reverse for painting lookups?
 
         var materialSheet = Svc.Data.GetExcelSheet<VaseFlower>();
 
@@ -105,14 +110,52 @@ public class HousingData
         Instance = new HousingData();
     }
 
-    public bool TryGetYardObject(uint id, out HousingYardObject yardObject)
+    public bool TryGetYardObject(uint id, out RowRef<HousingYardObject> yardObject)
     {
-        return _yardObjectDict.TryGetValue(id, out yardObject);
+        if (_yardObjectDict.TryGetValue(id, out uint row))
+        {
+            yardObject = new RowRef<HousingYardObject>(Svc.Data.Excel, row);
+            return true;
+        }
+
+        yardObject = default;
+        return false;
     }
 
-    public bool TryGetFurniture(uint id, out HousingFurniture furniture)
+    public bool TryGetFurniture(uint id, out RowRef<HousingFurniture> furniture)
     {
-        return _furnitureDict.TryGetValue(id, out furniture);
+        if (_furnitureDict.TryGetValue(id, out uint row))
+        {
+            furniture = new RowRef<HousingFurniture>(Svc.Data.Excel, row);
+            return true;
+        }
+
+        furniture = default;
+        return false;
+    }
+    
+    public bool TryGetFurnitureByItemId(uint id, out RowRef<HousingFurniture> furniture)
+    {
+        if (_itemFurnitureDict.TryGetValue(id, out uint row))
+        {
+            furniture = new RowRef<HousingFurniture>(Svc.Data.Excel, row);
+            return true;
+        }
+
+        furniture = default;
+        return false;
+    }
+
+    public bool TryGetYardObjectByItemId(uint id, out RowRef<HousingYardObject> yardObject)
+    {
+        if (_itemYardObjectDict.TryGetValue(id, out var row))
+        {
+            yardObject = new RowRef<HousingYardObject>(Svc.Data.Excel, row);
+            return true;
+        }
+
+        yardObject = default;
+        return false;
     }
 
     public bool IsUnitedExteriorPart(uint id, out Item item)

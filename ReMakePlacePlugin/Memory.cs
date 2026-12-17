@@ -1,13 +1,12 @@
 ﻿using ECommons.DalamudServices;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.Game.MJI;
-using FFXIVClientStructs.FFXIV.Client.LayoutEngine;
 using Lumina.Excel.Sheets;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.InteropServices;
-
+using ReMakePlacePlugin.Preview;
 using static ReMakePlacePlugin.ReMakePlacePlugin;
 
 namespace ReMakePlacePlugin;
@@ -31,6 +30,8 @@ public unsafe class Memory
     public unsafe HousingObjectManager* CurrentManager => HousingModule->currentTerritory;
     public unsafe HousingStructure* HousingStructure => LayoutWorld->HousingStruct;
 
+    public static SharedGroupLayoutFunctions SharedGroupLayoutFunctions { get; private set; } = null!;
+
     private Memory()
     {
         try
@@ -41,6 +42,8 @@ public unsafe class Memory
 
             HousingModulePtr = Svc.SigScanner.GetStaticAddressFromSig("48 8B 05 ?? ?? ?? ?? 8B 52");
             LayoutWorldPtr = Svc.SigScanner.GetStaticAddressFromSig("48 8B D1 48 8B 0D ?? ?? ?? ?? 48 85 C9 74 0A", 3);
+
+            SharedGroupLayoutFunctions = new SharedGroupLayoutFunctions();
         }
         catch (Exception e)
         {
@@ -243,10 +246,10 @@ public unsafe class Memory
             {
                 string name1 = "", name2 = "";
                 if (HousingData.Instance.TryGetFurniture(obj1.housingRowId, out var furniture1))
-                    name1 = furniture1.Item.Value.Name.ToString();
+                    name1 = furniture1.Value.Item.Value.Name.ToString();
 
                 if (HousingData.Instance.TryGetFurniture(obj2.housingRowId, out var furniture2))
-                    name2 = furniture2.Item.Value.Name.ToString();
+                    name2 = furniture2.Value.Item.Value.Name.ToString();
 
                 return string.Compare(name1, name2, StringComparison.Ordinal);
             });

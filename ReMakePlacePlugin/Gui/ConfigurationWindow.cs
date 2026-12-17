@@ -15,6 +15,7 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Reflection;
+using ReMakePlacePlugin.Preview;
 using static ReMakePlacePlugin.Gui.UiHelpers;
 using static ReMakePlacePlugin.ReMakePlacePlugin;
 
@@ -419,6 +420,23 @@ public class ConfigurationWindow : Window, IDisposable
         false,
         "Select a file to open",
         menuDimensions.X);
+
+        bool allowPreview = PreviewManager.CheckModeForPreview();
+        bool currentlyPreviewing = Plugin.PreviewManager.IsPreviewing;
+        DrawMainMenuButton(currentlyPreviewing ? "Stop Previewing" : "Preview", () =>
+        {
+            if (currentlyPreviewing)
+            {
+                Svc.Framework.Run(() => Plugin.PreviewManager.Clear());
+                Plugin.PreviewManager.ToggleRealFurniture(true);
+            }
+            else
+            {
+                Plugin.PreviewManager.PreviewLayout();
+            }
+        }, !currentlyPreviewing && !allowPreview,
+           currentlyPreviewing ? "Stop previewing the layout." : allowPreview ? "Preview the layout!" : "You must be within a plot to preview!",
+           menuDimensions.X);
 
         DrawMainMenuButton("Apply", () =>
         {
