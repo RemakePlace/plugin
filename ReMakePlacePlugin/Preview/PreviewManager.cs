@@ -27,6 +27,7 @@ public class PreviewManager : IDisposable
     private ReMakePlacePlugin Plugin { get; }
     
     private FileSystemWatcher SaveWatcher { get; }
+    private FixturePreviewManager FixturePreviewManager { get; }
 
     public PreviewManager(ReMakePlacePlugin plugin)
     {
@@ -36,6 +37,8 @@ public class PreviewManager : IDisposable
         SaveWatcher = new FileSystemWatcher();
         SaveWatcher.NotifyFilter = NotifyFilters.LastWrite;
         SaveWatcher.Changed += OnFileSaved;
+
+        FixturePreviewManager = new FixturePreviewManager(this);
     }
 
     private readonly Lock _hotReloadLock = new();
@@ -58,6 +61,7 @@ public class PreviewManager : IDisposable
         IsPreviewing = false;
         _cachedFurnitureStates.Clear();
         _furnitureShowing = true;
+        FixturePreviewManager.Clear();
         Clear();
     }
     
@@ -230,6 +234,7 @@ public class PreviewManager : IDisposable
             var queue = new Queue<HousingItem>(Plugin.InteriorItemList);
             if (!ignoreCurrentFurniture) ToggleRealFurniture(false);
             Svc.Framework.RunOnTick(() => PreviewInteriorItems(queue), cancellationToken: _cts.Token);
+            FixturePreviewManager.PreviewFixtures(Plugin.Layout.interiorFixture);
         }
         else if (Memory.Instance.GetCurrentTerritory() == Memory.HousingArea.Outdoors)
         {
@@ -369,6 +374,8 @@ public class PreviewManager : IDisposable
         } 
         
         Furniture.Clear();
+        
+        FixturePreviewManager.PlaceOldFixtures();
         IsPreviewing = false;
         
         if (!disposing) _cts = new CancellationTokenSource();
@@ -380,6 +387,7 @@ public class PreviewManager : IDisposable
         SaveWatcher.Changed -= OnFileSaved;
         
         SaveWatcher.Dispose();
+        FixturePreviewManager.Dispose();
 
         Svc.Framework.Run(() =>
         {
