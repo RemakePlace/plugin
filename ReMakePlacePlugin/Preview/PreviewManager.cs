@@ -226,9 +226,10 @@ public class PreviewManager : IDisposable
         SaveWatcher.Path = Path.GetDirectoryName(Plugin.Config.SaveLocation) ?? throw new InvalidOperationException();
         SaveWatcher.Filter = Path.GetFileName(Plugin.Config.SaveLocation);
         SaveWatcher.EnableRaisingEvents = true;
-        
-        if (!CheckModeForPreview()) return;
-        
+
+        // Allow hotreload to continue working even after leaving the plot
+        if (!ignoreCurrentFurniture && !CheckModeForPreview()) return;
+
         if (Memory.Instance.GetCurrentTerritory() == Memory.HousingArea.Indoors)
         {
             var queue = new Queue<HousingItem>(Plugin.InteriorItemList);
