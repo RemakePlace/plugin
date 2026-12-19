@@ -21,14 +21,12 @@ public static unsafe class SnapHelper
         foreach (var group in groups)
         {
             if (group.Data.IsNull) continue;
-            if (TryApplyFloorSnapping(group.Data))
-            {
-                group.Position = *group.Data.Value->GetTranslationImpl();
-                
-                var stainInfo = (SharedGroupStainInfoEx*)group.Data.Value->StainInfo;
-                if (stainInfo is not null)
-                    stainInfo->SnapFlags &= ~SnapFlags.NeedsSnap;
-            }
+            var stainInfo = (SharedGroupStainInfoEx*)group.Data.Value->StainInfo;
+            if (IsTabletopItem(stainInfo) || IsWallItem(stainInfo)) continue;
+            
+            Memory.SharedGroupLayoutFunctions.FloorSnap(group.Data);
+            group.Position = *group.Data.Value->GetTranslationImpl();
+            ClearDirtySnap(stainInfo);
         }
         
         // Enable collision on wall surfaces
@@ -44,13 +42,12 @@ public static unsafe class SnapHelper
         foreach (var group in groups)
         {
             if (group.Data.IsNull) continue;
-            if (TryApplyWallSnapping(group.Data))
-            {
-                group.Position = *group.Data.Value->GetTranslationImpl();
-                
-                var stainInfo = (SharedGroupStainInfoEx*)group.Data.Value->StainInfo;
-                stainInfo->SnapFlags &= ~SnapFlags.NeedsSnap;
-            }
+            var stainInfo = (SharedGroupStainInfoEx*)group.Data.Value->StainInfo;
+            if (!IsWallItem(stainInfo)) continue;
+            
+            Memory.SharedGroupLayoutFunctions.WallSnap(group.Data);
+            group.Position = *group.Data.Value->GetTranslationImpl();
+            ClearDirtySnap(stainInfo);
         }
         
         // Enable collision on table surfaces
@@ -59,12 +56,7 @@ public static unsafe class SnapHelper
             if (group.Data.IsNull) continue;
             
             var stainInfo = (SharedGroupStainInfoEx*)group.Data.Value->StainInfo;
-            
-            bool active = stainInfo is not null &&
-                          (stainInfo->PlacementType == PlacementType.Table ||
-                           stainInfo->Flags.HasFlag(SharedGroupStainFlagsEx.TableSurface));
-
-            RecursivelySetCollision(group.Data, active);
+            RecursivelySetCollision(group.Data, IsTableItem(stainInfo));
         }
         
         // Bottom up tabletop pass (yes the game is stupid)
@@ -75,12 +67,8 @@ public static unsafe class SnapHelper
                 if (group.Data.IsNull) continue;
                 
                 var stainInfo = (SharedGroupStainInfoEx*)group.Data.Value->StainInfo;
-                if (stainInfo is null) continue;
+                if (!IsTableItem(stainInfo) || !IsTabletopItem(stainInfo)) continue;
                 
-                bool isTableTop = stainInfo->PlacementType == PlacementType.Tabletop || stainInfo->Flags.HasFlag(SharedGroupStainFlagsEx.Tabletop);
-                bool isTableSurface = stainInfo->PlacementType == PlacementType.Table || stainInfo->Flags.HasFlag(SharedGroupStainFlagsEx.TableSurface);
-        
-                if (!isTableTop || !isTableSurface) continue;
                 if (!group.Data.Value->IsColliderActive())
                 {
                     if (height <= group.Data.Value->GetTranslationImpl()->Y) continue;
@@ -90,7 +78,7 @@ public static unsafe class SnapHelper
                     group.Position = *group.Data.Value->GetTranslationImpl();
                 }
         
-                stainInfo->SnapFlags &= ~SnapFlags.NeedsSnap;
+                ClearDirtySnap(stainInfo);
             }
         }
 
@@ -100,15 +88,12 @@ public static unsafe class SnapHelper
             if (group.Data.IsNull) continue;
             
             var stainInfo = (SharedGroupStainInfoEx*)group.Data.Value->StainInfo;
-            if (stainInfo is null) continue;
-            if (!stainInfo->SnapFlags.HasFlag(SnapFlags.NeedsSnap)) continue;
-
-            if (stainInfo->PlacementType == PlacementType.Tabletop || stainInfo->Flags.HasFlag(SharedGroupStainFlagsEx.Tabletop))
-            {
-                Memory.SharedGroupLayoutFunctions.FloorSnap(group.Data);
-                group.Position = *group.Data.Value->GetTranslationImpl();
-                stainInfo->SnapFlags &= ~SnapFlags.NeedsSnap;
-            }
+            if (stainInfo == null || !stainInfo->SnapFlags.HasFlag(SnapFlags.NeedsSnap)) continue;
+            if (!IsTabletopItem(stainInfo)) continue;
+            
+            Memory.SharedGroupLayoutFunctions.FloorSnap(group.Data);
+            group.Position = *group.Data.Value->GetTranslationImpl();
+            ClearDirtySnap(stainInfo);
         }
 
         // Re-disable collision (this all occurs in the same frame, so the player never actually can hit any of the collision)
@@ -119,43 +104,23 @@ public static unsafe class SnapHelper
         }
     }
 
-    private static bool TryApplyFloorSnapping(SharedGroupLayoutInstance* group)
+    public static void ClearDirtySnap(SharedGroupStainInfoEx* stainInfo)
     {
-        var stainInfo = (SharedGroupStainInfoEx*)group->StainInfo;
-        if (stainInfo is null)
-        {
-            Memory.SharedGroupLayoutFunctions.FloorSnap(group);
-            return true;
-        }
-        
-        var type = stainInfo->PlacementType;
-        var flags = stainInfo->Flags;
-
-        if (type != PlacementType.Tabletop && type != PlacementType.Wall && !flags.HasFlag(SharedGroupStainFlagsEx.Tabletop) && !flags.HasFlag(SharedGroupStainFlagsEx.WallMount))
-        {
-            Memory.SharedGroupLayoutFunctions.FloorSnap(group);
-            return true;
-        }
-
-        return false;
+        if (stainInfo != null && stainInfo->SnapFlags.HasFlag(SnapFlags.NeedsSnap))
+            stainInfo->SnapFlags &= ~SnapFlags.NeedsSnap;
     }
+    
+    public static bool IsTableItem(SharedGroupStainInfoEx* stainInfo) => 
+        stainInfo != null && (stainInfo->PlacementType == PlacementType.Table ||
+                              stainInfo->Flags.HasFlag(SharedGroupStainFlagsEx.TableSurface));
 
-    private static bool TryApplyWallSnapping(SharedGroupLayoutInstance* group)
-    {
-        var stainInfo = (SharedGroupStainInfoEx*)group->StainInfo;
-        if (stainInfo is null) return false;
-        
-        var type = stainInfo->PlacementType;
-        var flags = stainInfo->Flags;
-
-        if (type == PlacementType.Wall || flags.HasFlag(SharedGroupStainFlagsEx.WallMount))
-        {
-            Memory.SharedGroupLayoutFunctions.WallSnap(group);
-            return true;
-        }
-
-        return false;
-    }
+    public static bool IsWallItem(SharedGroupStainInfoEx* stainInfo) =>
+        stainInfo != null && (stainInfo->PlacementType == PlacementType.Wall ||
+                              stainInfo->Flags.HasFlag(SharedGroupStainFlagsEx.WallMount));
+    
+    public static bool IsTabletopItem(SharedGroupStainInfoEx* stainInfo) => 
+        stainInfo != null && (stainInfo->PlacementType == PlacementType.Tabletop ||
+                              stainInfo->Flags.HasFlag(SharedGroupStainFlagsEx.Tabletop));
 
     private static void RecursivelySetCollision(SharedGroupLayoutInstance* group, bool enabled)
     {
