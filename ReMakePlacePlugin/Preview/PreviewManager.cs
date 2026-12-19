@@ -309,6 +309,9 @@ public class PreviewManager : IDisposable
                 Svc.Log.Error($"Cannot identify item: {item.Name}");
             }
         }
+        
+        // TODO: Make an event for all furniture being loaded, THEN run this function when that is raised
+        Svc.Framework.RunOnTick(() => SnapHelper.Snap(Furniture.Values.ToList()), TimeSpan.FromSeconds(2),  cancellationToken: _cts.Token);
     }
     
     /// <summary>

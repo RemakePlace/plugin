@@ -3,19 +3,24 @@ using System.Text;
 using Dalamud.Utility.Signatures;
 using ECommons.DalamudServices;
 using FFXIVClientStructs.FFXIV.Client.LayoutEngine.Group;
+using FFXIVClientStructs.FFXIV.Client.LayoutEngine.Housing;
 using FFXIVClientStructs.FFXIV.Client.LayoutEngine.Layer;
 using LayoutTransform = FFXIVClientStructs.FFXIV.Client.LayoutEngine.Transform;
+using CSLayoutWorld = FFXIVClientStructs.FFXIV.Client.LayoutEngine.LayoutWorld;
 
 namespace ReMakePlacePlugin.Preview;
 
 public unsafe class SharedGroupLayoutFunctions
 {
-    internal delegate SharedGroupLayoutInstance* CreateDelegate(ushort layerKey, int a2, LayoutTransform* transform, byte* path, byte* a5, bool active, uint objectIndex, uint a8, LayerManager* layerManager, nint housingLayoutController);
+    internal delegate SharedGroupLayoutInstance* CreateDelegate(ushort layerKey, int a2, LayoutTransform* transform, byte* path, byte* a5, bool active, uint objectIndex, uint a8, LayerManager* layerManager, HousingEventListener* eventListener);
     internal delegate SharedGroupLayoutInstance* DestroyDelegate(SharedGroupLayoutInstance** self, nint a2);
     internal delegate bool TryLoadMaterialDelegate(SharedGroupLayoutInstance* self, long slot, ushort key);
     internal delegate bool TryLoadSubMaterialDelegate(SharedGroupLayoutInstance* self, uint slot, ushort key, ushort subKey);
     internal delegate bool TryLoadAquariumDataDelegate(SharedGroupLayoutInstance* self, uint slot, ushort key, ushort size);
     internal delegate nint SetLightnessDelegate(SharedGroupLayoutInstance* self, ushort a2, float lightness);
+    
+    internal delegate SharedGroupLayoutInstance* WallSnapDelegate(nint housingLayoutController, SharedGroupLayoutInstance* group);
+    internal delegate byte FloorSnapDelegate(nint housingLayoutController, SharedGroupLayoutInstance* group);
     
     [Signature("E8 ?? ?? ?? ?? 48 0F BF F3 48 8B C8")]
     internal CreateDelegate? CreateInternal = null;
@@ -35,6 +40,12 @@ public unsafe class SharedGroupLayoutFunctions
     [Signature("48 89 5C 24 ?? 56 48 83 EC ?? 48 8B D9 0F 29 74 24")]
     internal SetLightnessDelegate? SetLightnessInternal = null;
     
+    [Signature("E8 ?? ?? ?? ?? 48 8B 8F ?? ?? ?? ?? 48 85 C9 74 ?? 0F B6 41 ?? A8 ?? 74 ?? 24 ?? 88 41 ?? 48 8B 43 ?? 80 78 ?? 00 74 ?? 48 8B 43 ?? 80 78 ?? 00 75 ?? 48 3B 58 ?? 75 ?? 48 8B D8 48 8B 40 ?? 80 78 ?? 00 74 ?? 48 8B D8 EB ?? ?? ?? ?? 48 8B D8 80 79 ?? 00 75 ?? 66 66 66 0F 1F 84 00")]
+    internal WallSnapDelegate? WallSnapInternal = null;
+    
+    [Signature("E8 ?? ?? ?? ?? 48 8B 4B ?? 48 8B D7 ?? ?? ?? FF 90")]
+    internal FloorSnapDelegate? FloorSnapInternal = null;
+    
     public SharedGroupLayoutFunctions()
     {
         Svc.Hook.InitializeFromAttributes(this);
@@ -51,7 +62,7 @@ public unsafe class SharedGroupLayoutFunctions
 
         fixed (byte* pathPtr = buffer)
         {
-            return CreateInternal(0xFFFF, 0, &transform, pathPtr, null, true, 0, 12, null, 0);
+            return CreateInternal(0xFFFF, 0, &transform, pathPtr, null, true, 0, 12, null, null);
         }
     }
 
@@ -101,5 +112,25 @@ public unsafe class SharedGroupLayoutFunctions
             throw new InvalidOperationException("SetLightness sig was not found!");
         
         SetLightnessInternal(self, a2, lightness);
+    }
+
+    public void WallSnap(SharedGroupLayoutInstance* self)
+    {
+        if (WallSnapInternal is null)
+            throw new InvalidOperationException("WallSnap sig was not found!");
+
+        IntPtr housingController = (nint)CSLayoutWorld.Instance() + 0x40;
+        
+        WallSnapInternal(housingController, self);
+    }
+
+    public void FloorSnap(SharedGroupLayoutInstance* self)
+    {
+        if (FloorSnapInternal is null)
+            throw new InvalidOperationException("FloorSnap sig was not found!");
+        
+        IntPtr housingController = (nint)CSLayoutWorld.Instance() + 0x40;
+        
+        FloorSnapInternal(housingController, self);
     }
 }

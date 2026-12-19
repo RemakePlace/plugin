@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Numerics;
 using System.Threading;
-using System.Threading.Tasks;
 using Dalamud.Plugin.Services;
 using Dalamud.Utility;
 using ECommons.DalamudServices;
@@ -11,9 +10,11 @@ using FFXIVClientStructs.FFXIV.Client.LayoutEngine;
 using FFXIVClientStructs.FFXIV.Client.LayoutEngine.Group;
 using FFXIVClientStructs.FFXIV.Client.LayoutEngine.Layer;
 using FFXIVClientStructs.FFXIV.Client.LayoutEngine.Node;
+using FFXIVClientStructs.FFXIV.Client.System.Framework;
 using FFXIVClientStructs.FFXIV.Common.Component.BGCollision;
 using FFXIVClientStructs.Interop;
 using ReMakePlacePlugin.Extensions;
+using Task = System.Threading.Tasks.Task;
 
 namespace ReMakePlacePlugin.Preview;
 
@@ -101,7 +102,7 @@ public class SharedGroup : IDisposable
         ThreadSafety.AssertMainThread("Attempted to load SGL off thread!");
         UpdateTransform();
         StartStainTask();
-        FixRenderFlags();
+        FixFlags();
 
         // Lil example for loading aquarium stuff.
         // if (Path.Contains("fun_b0_m0655"))
@@ -175,8 +176,10 @@ public class SharedGroup : IDisposable
         door.Value->AnimationType = 0; // 0 perma closed, 2 perma open. This is just to avoid collision
     }
 
-    private unsafe void FixRenderFlags()
+    private unsafe void FixFlags()
     {
+        ((SharedGroupStainInfoEx*)Data.Value->StainInfo)->SnapFlags |= SnapFlags.NeedsSnap;
+        
         foreach (Pointer<ChildNodeInstance> ptr in Data.Value->Instances.Instances)
         {
             if (ptr.IsNull) continue;
