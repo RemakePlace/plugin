@@ -133,7 +133,7 @@ public class SharedGroup : IDisposable
         Data.Value->SetTransformImpl(transform);
         ToggleVariant(); // seems you need to apply this after updating transform
         
-        // MakeSafe();
+        MakeSafe();
     }
 
     private unsafe void MakeSafe()

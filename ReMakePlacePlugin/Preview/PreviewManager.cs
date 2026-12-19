@@ -312,9 +312,6 @@ public class PreviewManager : IDisposable
         
         // TODO: Make an event for all furniture being loaded, THEN run this function when that is raised
         Svc.Framework.RunOnTick(() => SnapHelper.Snap(Furniture.Values.ToList()), TimeSpan.FromSeconds(2),  cancellationToken: _cts.Token);
-        Svc.Framework.RunOnTick(() => SnapHelper.Snap(Furniture.Values.ToList()), TimeSpan.FromSeconds(4),  cancellationToken: _cts.Token);
-        Svc.Framework.RunOnTick(() => SnapHelper.Snap(Furniture.Values.ToList()), TimeSpan.FromSeconds(6),  cancellationToken: _cts.Token);
-        Svc.Framework.RunOnTick(() => SnapHelper.Snap(Furniture.Values.ToList()), TimeSpan.FromSeconds(8),  cancellationToken: _cts.Token);
     }
     
     /// <summary>
