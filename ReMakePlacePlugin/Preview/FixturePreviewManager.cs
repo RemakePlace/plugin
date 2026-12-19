@@ -41,7 +41,7 @@ public class FixturePreviewManager(PreviewManager previewManager) : IDisposable
         {
             foreach (var fixture in fixtures)
             {
-                CSLayoutWorld.SetInteriorFixture(floor, (uint)fixture.FixtureType, 0, fixture.FixtureKey, (sbyte)(fixture.Stain?.RowId ?? 0));
+                CSLayoutWorld.SetInteriorFixture(floor, (uint)fixture.FixtureType, 0, fixture.FixtureKey);
             }
         }
     }
@@ -87,7 +87,7 @@ public class FixturePreviewManager(PreviewManager previewManager) : IDisposable
         { "Light", 4 }
     };
 
-    private bool TryGetFixtureFromItem(uint itemId, out int id)
+    private static bool TryGetFixtureFromItem(uint itemId, out int id)
     {
         id = 0;
         if (!Svc.Data.GetExcelSheet<Item>().TryGetRow(itemId, out var row)) return false;
