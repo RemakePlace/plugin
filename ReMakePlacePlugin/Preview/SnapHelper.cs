@@ -79,17 +79,17 @@ public static unsafe class SnapHelper
                 
                 bool isTableTop = stainInfo->PlacementType == PlacementType.Tabletop || stainInfo->Flags.HasFlag(SharedGroupStainFlagsEx.Tabletop);
                 bool isTableSurface = stainInfo->PlacementType == PlacementType.Table || stainInfo->Flags.HasFlag(SharedGroupStainFlagsEx.TableSurface);
-
+        
                 if (!isTableTop || !isTableSurface) continue;
                 if (!group.Data.Value->IsColliderActive())
                 {
                     if (height <= group.Data.Value->GetTranslationImpl()->Y) continue;
-
+        
                     Memory.SharedGroupLayoutFunctions.FloorSnap(group.Data);
                     group.Data.Value->SetColliderActive(true);
                     group.Position = *group.Data.Value->GetTranslationImpl();
                 }
-
+        
                 stainInfo->SnapFlags &= ~SnapFlags.NeedsSnap;
             }
         }

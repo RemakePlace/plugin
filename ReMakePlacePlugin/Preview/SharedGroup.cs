@@ -178,7 +178,9 @@ public class SharedGroup : IDisposable
 
     private unsafe void FixFlags()
     {
-        ((SharedGroupStainInfoEx*)Data.Value->StainInfo)->SnapFlags |= SnapFlags.NeedsSnap;
+        SharedGroupStainInfoEx* stainInfo = (SharedGroupStainInfoEx*)Data.Value->StainInfo;
+        stainInfo->SnapFlags |= SnapFlags.NeedsSnap;
+        stainInfo->PlacementType = (PlacementType)Furniture.HousingItemCategory;
         
         foreach (Pointer<ChildNodeInstance> ptr in Data.Value->Instances.Instances)
         {
