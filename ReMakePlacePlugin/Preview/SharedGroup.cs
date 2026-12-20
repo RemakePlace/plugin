@@ -9,6 +9,7 @@ using FFXIVClientStructs.FFXIV.Client.Graphics;
 using FFXIVClientStructs.FFXIV.Client.Graphics.Scene;
 using FFXIVClientStructs.FFXIV.Client.LayoutEngine;
 using FFXIVClientStructs.FFXIV.Client.LayoutEngine.Group;
+using FFXIVClientStructs.FFXIV.Client.LayoutEngine.Layer;
 using FFXIVClientStructs.FFXIV.Client.LayoutEngine.Node;
 using FFXIVClientStructs.FFXIV.Common.Component.BGCollision;
 using FFXIVClientStructs.Interop;
@@ -100,8 +101,8 @@ public class SharedGroup : IDisposable
         ThreadSafety.AssertMainThread("Attempted to load SGL off thread!");
         UpdateTransform();
         StartStainTask();
-        // SetLightness(0);
-        
+        FixRenderFlags();
+
         // Lil example for loading aquarium stuff.
         // if (Path.Contains("fun_b0_m0655"))
         // {
@@ -172,6 +173,20 @@ public class SharedGroup : IDisposable
         
         Pointer<SGDoorActionController> door = controller.Cast<SGDoorActionController>();
         door.Value->AnimationType = 0; // 0 perma closed, 2 perma open. This is just to avoid collision
+    }
+
+    private unsafe void FixRenderFlags()
+    {
+        foreach (Pointer<ChildNodeInstance> ptr in Data.Value->Instances.Instances)
+        {
+            if (ptr.IsNull) continue;
+            ILayoutInstance* instance = ptr.Value->Instance;
+            
+            if (instance->Id.Type != InstanceType.BgPart) continue;
+            
+            var bgObject = (BgObjectEx*)((BgPartsLayoutInstance*)instance)->GraphicsObject;
+            bgObject->RenderFlags |= BgObjectRenderFlags.Furniture;
+        }
     }
 
     private unsafe void ToggleVariant()
